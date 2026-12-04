@@ -1,4 +1,5 @@
 import type { Listener, SyncControlEvent } from "../apis/listen.js";
+import type { SyncEvent } from "../models/SyncEvent.js";
 import type { ContextSession } from "../context.js";
 import { ZaloApiError } from "../Errors/ZaloApiError.js";
 import { encodeBase64, randomAlphanumeric, request } from "../utils.js";
@@ -163,7 +164,10 @@ export async function runSyncSession(
     };
 
     let wakeUpSent = false;
-    const onEvent = (event: SyncControlEvent) => {
+    const onEvent = (event: SyncControlEvent | SyncEvent) => {
+        // mobile backup events share the event name but belong to the `pullMobile` flow
+        if ("type" in event) return;
+
         const data = event.data as Record<string, unknown>;
         if (data.syncId != syncId) return;
 

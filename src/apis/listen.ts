@@ -9,6 +9,7 @@ import { ZaloApiError } from "../Errors/ZaloApiError.js";
 import type { ContextSession } from "../context.js";
 import { type SeenMessage, GroupSeenMessage, UserSeenMessage } from "../models/SeenMessage.js";
 import { type DeliveredMessage, UserDeliveredMessage, GroupDeliveredMessage } from "../models/DeliveredMessage.js";
+import { initializeSyncEvent, type SyncEvent, type TSyncEvent } from "../models/SyncEvent.js";
 
 type UploadEventData = {
     fileUrl: string;
@@ -72,7 +73,8 @@ interface ListenerEvents {
     friend_event: [data: FriendEvent];
     group_event: [data: GroupEvent];
     cipher_key: [key: string];
-    sync_event: [event: SyncControlEvent];
+    /** `SyncEvent` (has `type`) comes from the mobile backup flow started by `pullMobile` */
+    sync_event: [event: SyncControlEvent | SyncEvent];
 }
 
 export class Listener extends EventEmitter<ListenerEvents> {
@@ -386,6 +388,17 @@ export class Listener extends EventEmitter<ListenerEvents> {
                                     : control.content.data;
 
                             this.emit("sync_event", { act: control.content.act, data: syncData ?? {} });
+                        } else if (control.content.act_type == "syncmsgmb") {
+                            const syncEventData: TSyncEvent =
+                                typeof control.content.data == "string"
+                                    ? JSON.parse(control.content.data)
+                                    : (control.content.data ?? {});
+                            const syncEvent = initializeSyncEvent(
+                                syncEventData,
+                                control.content.act,
+                                control.content.act_type,
+                            );
+                            this.emit("sync_event", syncEvent);
                         }
                     }
                 }

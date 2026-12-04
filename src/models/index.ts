@@ -21,3 +21,5 @@ export * from "./Typing.js";
 export * from "./Undo.js";
 export * from "./User.js";
 export * from "./ZBusiness.js";
+export * from "./SyncData.js";
+export * from "./SyncEvent.js";
